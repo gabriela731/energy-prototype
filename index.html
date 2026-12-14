@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consumption graph prototypes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--navy:#16295A;--ink:#0B152D;--teal:#00C1B1;--teal-d:#00786E;--mint:#F0F7F7;--app:#EAF4F3;--line:#E3E8EC;--muted:#5E6A80;--soft:#A3ABBD;
+--c-open:#00C1B1;--d-open:#16295A;--c-billed:#AEE8E2;--d-billed:#BCC2CF;
+--b-c-open:#6FCDC1;--b-c-billed:#D4EFEC;--b-d-billed:#BCC2CF}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{font:15px/1.4 Inter,system-ui,sans-serif;color:var(--navy);background:#DCE9E8;display:flex;align-items:center;justify-content:center;gap:40px;padding:24px}
+:root[data-theme=dark] body{background:#0F1B2E}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) body{background:#0F1B2E}}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+/* facilitator panel (desktop only) */
+.fac{width:240px;background:#fff;border-radius:20px;padding:20px;box-shadow:0 10px 30px rgba(11,21,45,.08)}
+.fac h2{font-size:15px;margin:0 0 4px}
+.fac p{font-size:13px;color:var(--muted);margin:0 0 14px}
+.fac button{display:block;width:100%;text-align:left;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);margin-bottom:8px;font-weight:600;font-size:14px;min-height:44px}
+.fac button small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.fac button[aria-pressed=true]{border-color:var(--teal);background:var(--mint)}
+.fac .reset{border-style:dashed;font-weight:500}
+
+/* phone */
+.phone{position:relative;width:390px;height:min(844px,calc(100vh - 48px));border-radius:44px;overflow:hidden;background:var(--app);box-shadow:0 30px 60px rgba(11,21,45,.18),0 0 0 10px #0B152D}
+.screen{position:absolute;inset:0;overflow-y:auto;padding-bottom:110px;scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+body:not(.facMode) .fac{display:none}
+@media(max-width:520px){body{padding:0;display:block}.fac{display:none!important}.phone{width:100vw;height:100dvh;border-radius:0;box-shadow:none}}
+
+header{position:relative;text-align:center;padding:42px 16px 18px}
+.logo{display:block;margin:0 auto;width:34px;height:34px}
+.addr{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:15px;margin-top:6px}
+.chat{position:absolute;right:16px;top:50px;width:30px;height:30px;border-radius:50%;background:var(--navy);display:grid;place-items:center}
+
+.card{background:#fff;border-radius:24px;margin:0 16px 10px;padding:24px 16px}
+.top{display:flex;justify-content:space-between;align-items:flex-start}
+h1{font-size:21px;font-weight:800;margin:0;letter-spacing:-.01em}
+.sub{font-size:14px;color:var(--muted)}
+.seg{display:flex;background:var(--mint);border-radius:22px;padding:3px}
+.seg button{min-width:58px;height:38px;border-radius:19px;font-weight:600;font-size:14px}
+.seg button[aria-pressed=true]{background:#fff;box-shadow:0 0 0 1.5px #CFE7E4}
+.kpis{display:grid;grid-template-columns:1fr 1fr;column-gap:12px;align-items:end;margin:26px 0 22px}
+.kpi .l{font-size:14px;color:var(--muted);font-weight:500;display:block}
+.kpi .v{font-size:32px;font-weight:600;letter-spacing:-.02em}
+.kpi .v span{color:var(--soft)}
+.info{width:24px;height:24px;display:inline-grid;place-items:center;border-radius:50%;vertical-align:-7px;margin-left:2px}
+.pay{display:flex;align-items:center;gap:14px;width:100%;background:var(--mint);border-radius:14px;padding:0 14px;height:54px;font-weight:600;font-size:15px}
+.pay svg:last-child{margin-left:auto}
+
+/* chart shared */
+.chart{position:relative;margin-top:28px;user-select:none;-webkit-user-select:none}
+.ylab{font-size:12.5px;font-weight:500;color:var(--muted);margin-bottom:6px}
+.band{display:grid;gap:4px;margin-top:8px}
+.band div{height:24px;border-radius:8px;font-size:12px;font-weight:600;padding:3px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.band .bl{background:#EEF0F3;color:#3F4A60}
+.band .op{background:#D8ECEE;color:var(--navy)}
+.band.thin div{height:6px;padding:0;border-radius:3px}
+.band.thin .bl{background:#C9CED8}.band.thin .op{background:#8FD3CC}
+.bkey{display:flex;justify-content:center;gap:16px;font-size:12.5px;color:var(--muted);margin-top:8px}
+.bkey span{display:flex;align-items:center;gap:6px}.bkey i{width:16px;height:6px;border-radius:3px}
+.col{position:relative;display:flex;align-items:flex-end;justify-content:center;height:100%;border-radius:6px}
+.col.sel{background:rgba(22,41,90,.05)}
+.bar{border-radius:3px 3px 0 0;transition:height .3s}
+
+/* variant A */
+.plotA{position:relative;height:190px;margin-left:22px}
+.chart.isA{touch-action:pan-y}
+.grid{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.grid i{position:absolute;left:-22px;top:-8px;font-style:normal;font-size:11px;color:var(--muted)}
+.colsA{position:absolute;inset:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
+.colsA .col{gap:2px}
+.colsA .bar{width:7px}
+.colsA .bar.c{background:var(--c-open)}.colsA .bar.d{background:var(--d-open)}
+.colsA .billed .bar.c{background:var(--c-billed)}.colsA .billed .bar.d{background:var(--d-billed)}
+.restA{margin-left:22px}
+.monA{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));text-align:center;font-size:12px;font-weight:500;margin-top:8px}
+.cap{text-align:center;font-size:12.5px;color:var(--muted);margin-top:6px}
+
+/* variant B */
+.track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px}
+.track::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;scroll-snap-align:start;padding:0 16px}
+.plotB{position:relative;height:200px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.plotB .col{gap:5px}
+.plotB .bw{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;width:22px}
+.plotB .bw b{position:relative;z-index:3;background:#fff;padding:0 2px;border-radius:3px;font-size:12.5px;font-weight:700;margin-bottom:4px}
+.plotB .bar{width:100%;border-radius:4px 4px 0 0}
+.plotB .bar.c{background:var(--b-c-open)}.plotB .bar.d{background:var(--d-open)}
+.plotB .c b{color:var(--teal-d)}.plotB .d b{color:var(--navy)}
+.plotB .billed .bar.c{background:var(--b-c-billed)}.plotB .billed .bar.d{background:var(--b-d-billed)}
+.plotB .billed b{color:var(--soft)!important}
+.monB{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;text-align:center;font-size:13px;font-weight:700;margin-top:8px}
+.monB .billed{color:var(--soft);font-weight:500}
+.yr{font-size:12.5px;color:var(--muted);font-weight:500;text-align:center;margin-bottom:10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:12px}
+.est{position:absolute;left:0;right:0;z-index:2;border-top:2px solid var(--navy);pointer-events:none}
+.est span{position:absolute;right:0;top:-12px;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:3px 10px;border-radius:10px;white-space:nowrap}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:11px;height:11px;border-radius:2px}
+.dots{display:flex;justify-content:center;gap:5px;margin-top:16px}
+.dots button{width:8px;height:8px;border-radius:4px;background:#D4E9E7;transition:width .2s}
+.dots button[aria-current=true]{width:20px;background:var(--teal)}
+.dots button::after{content:"";display:block;margin:-18px -8px;height:44px}
+
+/* tooltip */
+.tip{position:absolute;z-index:5;width:230px;background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 8px 28px rgba(11,21,45,.16);font-size:13.5px;pointer-events:none}
+.tip .h{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-weight:600;margin-bottom:6px}
+.chip{font-size:12px;font-weight:600;padding:3px 9px;border-radius:9px}
+.chip.op{background:#D8ECEE;color:var(--navy)}.chip.bl{background:#EEF0F3;color:#3F4A60}
+.tip .r{display:flex;align-items:center;gap:8px;font-weight:600;padding:3px 0}
+.tip .r i{width:10px;height:10px;border-radius:2px}
+.tip .r em{margin-left:auto;font-style:normal}
+.tip .r.c{color:var(--teal-d)}
+.tip .r.p{color:var(--soft);font-weight:500}
+.vline{position:absolute;z-index:4;border-left:1.5px dashed #8A93A8;pointer-events:none}
+
+.meter h3{font-size:16px;font-weight:800;margin:0}
+.meter .sub{font-weight:500}
+.meter .big{font-size:32px;font-weight:600;margin:26px 0 18px;letter-spacing:-.02em}
+.meter .big span{color:var(--soft)}
+.btn{display:block;width:100%;height:48px;border-radius:24px;background:var(--navy);color:#fff;font-weight:600}
+.link{display:block;width:100%;height:44px;margin-top:8px;font-weight:600}
+
+nav{position:absolute;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);background:#E2F1F0;padding:10px 4px 26px;border-top:1px solid #D3E6E4}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:#6B7489;min-height:44px}
+nav button[aria-current=page]{color:var(--navy);font-weight:600}
+
+/* sheet */
+.scrim{position:absolute;inset:0;z-index:10;background:rgba(11,21,45,.4);opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:11;background:#fff;border-radius:24px 24px 0 0;padding:12px 20px 34px;transform:translateY(105%);transition:transform .25s}
+.sheet.on{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:#D6DBE3;margin:0 auto 18px}
+.sheet h3{font-size:19px;font-weight:800;margin:0 0 8px}
+.sheet p{color:var(--muted);margin:0 0 16px}
+.calc{background:var(--mint);border-radius:14px;padding:6px 14px;margin-bottom:20px}
+.calc div{display:flex;justify-content:space-between;padding:8px 0;font-weight:500}
+.calc div+div{border-top:1px solid #DCEAE8}
+.calc .t{font-weight:800}
+.toast{position:absolute;left:50%;bottom:104px;z-index:9;transform:translate(-50%,12px);max-width:calc(100% - 40px);width:max-content;background:var(--navy);color:#fff;font-size:14px;font-weight:500;padding:11px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(11,21,45,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+[data-off]{cursor:pointer}
+.band .trunc{cursor:pointer}
+.bandtip{position:absolute;z-index:6;background:var(--navy);color:#fff;font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:8px;white-space:nowrap;pointer-events:none;transform:translate(-50%,-100%)}
+.bandtip::after{content:"";position:absolute;left:var(--ax,50%);bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--navy)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<aside class="fac" aria-label="Facilitator controls">
+  <h2>Facilitator</h2>
+  <p>Only shown on facilitator links (#a-fac, #b-fac) on wide screens. Send participants the links ending in #a or #b: they see the prototype only.</p>
+  <button id="goA"><span>Prototype A</span><small>12 months at a glance</small></button>
+  <button id="goB"><span>Prototype B</span><small>6-month pages, swipe back</small></button>
+  <button id="reset" class="reset">Reset state</button>
+</aside>
+
+<div class="phone">
+  <div class="screen" id="screen">
+    <header>
+      <svg class="logo" viewBox="0 0 34 34" aria-label="Ostrom"><path d="M9 6h13l-6 8h9c3 0 4 3 2 5l-9 10c-1 1-3 0-2-1l4-7H8c-3 0-4-3-2-5l3-4c0-1 0-2 0-2z" fill="#00C1B1"/></svg>
+      <div class="addr" data-off role="button" tabindex="0">Sonnenallee 123, 12021 Berlin <svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 5l4 4 4-4" stroke="#16295A" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
+      <button class="chat" data-off aria-label="Chat"><svg width="15" height="15" viewBox="0 0 16 16"><path d="M8 2c3.9 0 7 2.5 7 5.6s-3.1 5.6-7 5.6c-.8 0-1.5-.1-2.2-.3L2 14l1-3.1C1.8 9.9 1 8.8 1 7.6 1 4.5 4.1 2 8 2z" fill="#fff"/></svg></button>
+    </header>
+
+    <section class="card">
+      <div class="top">
+        <div><h1>Deine Energie</h1><div class="sub" id="unitSub">in Euro</div></div>
+        <div class="seg" role="group" aria-label="Einheit">
+          <button id="uEur" aria-pressed="true">€</button>
+          <button id="uKwh" aria-pressed="false">kWh</button>
+        </div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="l">Monatlicher Abschlag</div><div class="v">70 <span>€</span></div></div>
+        <div class="kpi"><div class="l">Geschätztes Guthaben <button class="info" id="infoBtn" aria-label="Infos zum geschätzten Guthaben"><svg width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" stroke="#5E6A80" stroke-width="1.3" fill="none"/><path d="M8 7v4.2M8 4.6v.1" stroke="#5E6A80" stroke-width="1.5" stroke-linecap="round"/></svg></button></div><div class="v" id="bal">0 <span>€</span></div></div>
+      </div>
+      <button class="pay" data-off><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16295A" stroke-width="1.6"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/><path d="M13.5 9.2a2.6 2.6 0 1 0 0 5.6M9.5 11.2h3.5M9.5 12.8h3.5"/></svg>Zahlungen<svg width="18" height="18" viewBox="0 0 18 18"><path d="M7 4l5 5-5 5" stroke="#16295A" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+
+      <div class="chart" id="chart"></div>
+    </section>
+
+    <section class="card meter">
+      <h3>Stromzähler</h3>
+      <div class="sub">Letzter Zählerstand vom 30.11.2026</div>
+      <div class="big">24465 <span>kWh</span></div>
+      <button class="btn" data-off>Zählerstand eintragen</button>
+      <button class="link" data-off>Zählerstände ansehen</button>
+    </section>
+  </div>
+
+  <nav>
+    <button aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 10l8-6 8 6v10h-5v-6H9v6H4z" fill="#16295A"/></svg>Startseite</button>
+    <button data-off><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6B7489" stroke-width="1.7"><path d="M8 3v5M16 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg>Geräte</button>
+    <button data-off><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6B7489" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><path d="M14.5 9a3 3 0 1 0 0 6M8.5 11h4.5M8.5 13h4.5"/></svg>Prämien</button>
+    <button data-off><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6B7489" stroke-width="1.7"><path d="M4 9h16l-1 11H5zM9 9V6a3 3 0 0 1 6 0v3"/></svg>Store</button>
+    <button data-off><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6B7489" stroke-width="1.7" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg>Mehr</button>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT">
+    <div class="grab"></div>
+    <h3 id="sheetT">Geschätztes Guthaben</h3>
+    <p id="sheetP"></p>
+    <div class="calc" id="calc"></div>
+    <button class="btn" id="sheetOk">Verstanden</button>
+  </div>
+</div>
+
+<script>
+{
+const S = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const L = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const PRICE = 0.32; // EUR per kWh, sample electricity price
+const DEPOSIT = 70;
+const BASE_FEE = 12; // EUR per month, sample value
+// Estimated monthly consumption the deposit is based on: 180 kWh x 0,32 + 12 base fee = 69,60, rounded to 70 EUR
+const EST_KWH = 180;
+// Sample data, as of 14.12.2026. Last bill covered up to 28.02.2026, so open months run March to December 2026.
+// Consumption = energy cost in EUR (kWh x price), without the base fee; null = not available yet (current month).
+// Seasonal pattern: winter peak in January, summer low in July.
+const raw = [
+  [2025,6,37],[2025,7,39],[2025,8,45],[2025,9,53],[2025,10,61],[2025,11,67],
+  [2026,0,69],[2026,1,63],[2026,2,55],[2026,3,48],[2026,4,42],[2026,5,38],
+  [2026,6,36],[2026,7,38],[2026,8,44],[2026,9,53],[2026,10,60],[2026,11,null]
+];
+const rows = raw.map(([y,m,c]) => ({y, m, c, d: DEPOSIT, billed: y < 2026 || (y === 2026 && m < 2)}));
+const upTo = (y, m) => { const i = rows.findIndex(r => r.y === y && r.m === m); return rows.slice(0, i + 1).map((r,k,a) => k === a.length - 1 ? {...r, c: null} : r); };
+// Both end in the current month, December 2026. A shows 12 months, B 18 months in pages of 6.
+const DATA = {a: upTo(2026, 11).slice(-12), b: upTo(2026, 11).slice(-18)};
+let data = DATA.a;
+
+const st = {v: 'a', unit: 'eur', sel: null, page: 2};
+const $ = id => document.getElementById(id);
+const chart = $('chart');
+
+const val = n => st.unit === 'eur' ? n : Math.round(n / PRICE);
+const unitL = () => st.unit === 'eur' ? '€' : 'kWh';
+const fmt = n => `${val(n)} ${unitL()}`;
+const scaleMax = () => {
+  if (st.unit === 'eur') return 100;
+  const m = Math.max(EST_KWH, ...data.map(r => val(r.c || 0)));
+  return Math.ceil(m / 50) * 50;
+};
+const pct = n => (val(n) / scaleMax() * 100).toFixed(1) + '%';
+const showDep = () => st.unit === 'eur';
+
+function bars(r, labels){
+  const c = r.c == null ? '' : labels
+    ? `<div class="bw c"><b>${val(r.c)}</b><div class="bar c" style="height:${pct(r.c)}"></div></div>`
+    : `<div class="bar c" style="height:${pct(r.c)}"></div>`;
+  const d = !showDep() ? '' : labels
+    ? `<div class="bw d"><b>${r.d}</b><div class="bar d" style="height:${pct(r.d)}"></div></div>`
+    : `<div class="bar d" style="height:${pct(r.d)}"></div>`;
+  return (r.c == null && labels ? '<div class="bw"></div>' : '') + c + d;
+}
+
+const isKwh = () => st.unit === 'kwh';
+const estLine = () => isKwh() ? `<div class="est" style="bottom:${(EST_KWH / scaleMax() * 100).toFixed(1)}%"><span>${EST_KWH} kWh</span></div>` : '';
+const kwhLegend = () => `<div class="legend"><span><i style="background:${st.v === "a" ? "var(--c-open)" : "var(--b-c-open)"}"></i>Tatsächlicher Verbrauch, kWh</span><span><i style="background:var(--navy)"></i>Geschätzter Verbrauch, kWh</span></div>`;
+function band(rows, thin){
+  const nb = rows.filter(r => r.billed).length, no = rows.length - nb;
+  const cols = rows.length;
+  return `<div class="band${thin ? ' thin' : ''}" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">` +
+    (nb ? `<div class="bl" data-full="Abgerechnet" style="grid-column:span ${nb}">${thin ? '' : 'Abgerechnet'}</div>` : '') +
+    (no ? `<div class="op" data-full="Offen" style="grid-column:span ${no}">${thin ? '' : 'Offen'}</div>` : '') + '</div>';
+}
+
+function renderA(){
+  const rows = data.slice(-12), off = data.length - 12, mx = scaleMax();
+  chart.innerHTML =
+    `<div class="ylab">Verbrauch, ${unitL()}</div>
+     <div class="plotA">
+       ${[1, .5, 0].map(f => `<div class="grid" style="top:${(1 - f) * 100}%"><i>${Math.round(mx * f)}</i></div>`).join('')}
+       ${estLine()}
+       <div class="colsA" id="colsA">${rows.map((r,i) => `<button class="col${r.billed ? ' billed' : ''}" data-i="${off + i}" aria-label="${L[r.m]} ${r.y}">${bars(r)}</button>`).join('')}</div>
+     </div>
+     <div class="restA">${band(rows)}
+       <div class="monA">${rows.map(r => `<span>${S[r.m][0]}</span>`).join('')}</div>
+       <div class="cap">Monat</div>
+       ${isKwh() ? kwhLegend() : '<div class="legend"><span><i style="background:var(--c-open)"></i>Verbrauch</span><span><i style="background:var(--navy)"></i>Monatlicher Abschlag</span></div>'}
+     </div>`;
+}
+
+let pages = [];
+function renderB(){
+  pages = [];
+  for (let i = 0; i < data.length; i += 6) pages.push(data.slice(i, i + 6));
+  chart.innerHTML =
+    `<div class="track" id="track" tabindex="0" aria-label="Verbrauch pro Monat, wischen für frühere Monate">${pages.map((p,pi) => `
+      <div class="page">
+        <div class="yr">${S[p[0].m]} ${p[0].y} bis ${S[p[5].m]} ${p[5].y}</div>
+        <div class="plotB">${estLine()}${p.map(r => `<div class="col${r.billed ? ' billed' : ''}" role="img" aria-label="${L[r.m]} ${r.y}">${bars(r, true)}</div>`).join('')}</div>
+        <div class="monB">${p.map(r => `<span class="${r.billed ? 'billed' : ''}">${S[r.m]}</span>`).join('')}</div>
+        ${band(p)}
+      </div>`).join('')}
+    </div>
+    ${isKwh() ? kwhLegend() : '<div class="legend"><span><i style="background:var(--b-c-open)"></i>Verbrauch</span><span><i style="background:var(--navy)"></i>Monatlicher Abschlag</span></div>'}
+    <div class="dots">${pages.map((_,i) => `<button data-p="${i}" aria-label="Seite ${i + 1}"></button>`).join('')}</div>`;
+  const tr = $('track');
+  tr.scrollLeft = tr.clientWidth * st.page;
+  setDots();
+  tr.addEventListener('scroll', () => {
+    const p = Math.round(tr.scrollLeft / tr.clientWidth);
+    if (p !== st.page){ st.page = p; setDots(); }
+  }, {passive: true});
+  tr.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight'){
+      e.preventDefault();
+      goPage(st.page + (e.key === 'ArrowRight' ? 1 : -1));
+    }
+  });
+}
+function goPage(p){
+  const tr = $('track'); if (!tr) return;
+  p = Math.max(0, Math.min(p, tr.children.length - 1));
+  tr.scrollTo({left: tr.clientWidth * p, behavior: 'smooth'});
+}
+function setDots(){
+  chart.querySelectorAll('.dots button').forEach((b,i) => b.setAttribute('aria-current', i === st.page));
+}
+
+function drawTip(){
+  chart.querySelectorAll('.tip,.vline').forEach(n => n.remove());
+  chart.querySelectorAll('.col.sel').forEach(n => n.classList.remove('sel'));
+  if (st.sel == null || st.v !== 'a') return;
+  const col = chart.querySelector(`.col[data-i="${st.sel}"]`); if (!col) return;
+  col.classList.add('sel');
+  const r = data[st.sel];
+  const tip = document.createElement('div');
+  tip.className = 'tip';
+  tip.innerHTML =
+    `<div class="h">${L[r.m]} ${r.y}<span class="chip ${r.billed ? 'bl' : 'op'}">${r.billed ? 'Abgerechnet' : 'Offen'}</span></div>
+     ${r.c == null
+       ? `<div class="r p"><i style="background:var(--line)"></i>Verbrauch<em>Noch nicht verfügbar</em></div>`
+       : `<div class="r c"><i style="background:${st.v === 'a' ? 'var(--c-open)' : 'var(--b-c-open)'}"></i>Verbrauch<em>${fmt(r.c)}</em></div>`}
+     ${showDep() ? `<div class="r"><i style="background:var(--navy)"></i>Monatlicher Abschlag<em>${r.d} €</em></div>`
+                 : `<div class="r"><i style="background:var(--navy)"></i>Geschätzt<em>${EST_KWH} kWh</em></div>`}`;
+  chart.appendChild(tip);
+  const cr = chart.getBoundingClientRect(), kr = col.getBoundingClientRect();
+  const bars = [...col.querySelectorAll('.bar')];
+  const barTop = bars.length ? Math.min(...bars.map(b => b.getBoundingClientRect().top)) : kr.bottom - 4;
+  const cx = kr.left + kr.width / 2 - cr.left;
+  const top = -tip.offsetHeight - 6;
+  tip.style.top = top + 'px';
+  tip.style.left = Math.max(-4, Math.min(cx - tip.offsetWidth / 2, cr.width - tip.offsetWidth + 4)) + 'px';
+  const line = document.createElement('div');
+  line.className = 'vline';
+  line.style.left = cx + 'px';
+  line.style.top = '0px';
+  line.style.height = Math.max(0, barTop - cr.top - (st.v === 'b' ? 22 : 4)) + 'px';
+  chart.appendChild(line);
+}
+
+// Pills whose label is cut off can be tapped to show the full word
+function markTrunc(){
+  chart.querySelectorAll('.band div').forEach(d => {
+    const t = d.textContent !== '' && d.scrollWidth > d.clientWidth + 1;
+    d.classList.toggle('trunc', t);
+    if (t) { d.tabIndex = 0; d.setAttribute('role', 'button'); d.setAttribute('aria-label', d.dataset.full); }
+    else { d.removeAttribute('tabindex'); d.removeAttribute('role'); d.removeAttribute('aria-label'); }
+  });
+}
+let bandT;
+function hideBandTip(){ clearTimeout(bandT); chart.querySelectorAll('.bandtip').forEach(n => n.remove()); }
+function showBandTip(pill){
+  hideBandTip();
+  if (st.sel != null) { st.sel = null; drawTip(); }
+  const tip = document.createElement('div');
+  tip.className = 'bandtip';
+  tip.textContent = pill.dataset.full;
+  chart.appendChild(tip);
+  const cr = chart.getBoundingClientRect(), pr = pill.getBoundingClientRect();
+  const cx = pr.left + pr.width / 2 - cr.left, half = tip.offsetWidth / 2;
+  const left = Math.max(half - 6, cx);
+  tip.style.left = left + 'px';
+  tip.style.top = (pr.top - cr.top - 6) + 'px';
+  tip.style.setProperty('--ax', (half + cx - left) + 'px');
+  bandT = setTimeout(hideBandTip, 2500);
+}
+
+function render(){
+  st.v === 'a' ? renderA() : renderB();
+  markTrunc();
+  chart.classList.toggle('isA', st.v === 'a');
+  drawTip();
+  $('unitSub').textContent = st.unit === 'eur' ? 'in Euro' : 'in kWh';
+  $('uEur').setAttribute('aria-pressed', st.unit === 'eur');
+  $('uKwh').setAttribute('aria-pressed', st.unit === 'kwh');
+  $('goA').setAttribute('aria-pressed', st.v === 'a');
+  $('goB').setAttribute('aria-pressed', st.v === 'b');
+}
+
+chart.addEventListener('click', e => {
+  const dot = e.target.closest('.dots button');
+  if (dot) { goPage(+dot.dataset.p); return; }
+  // Keyboard activation of a month in A (pointer taps are handled below)
+  const col = e.target.closest('.col');
+  if (st.v === 'a' && col && e.detail === 0) {
+    const i = +col.dataset.i;
+    st.sel = (i === st.sel) ? null : i;
+    drawTip();
+  }
+});
+
+// A: tap a month, keep the finger down and slide across months
+let scrub = null;
+const colAt = x => {
+  const g = $('colsA'); if (!g) return null;
+  const r = g.getBoundingClientRect(), n = g.children.length;
+  const k = Math.max(0, Math.min(n - 1, Math.floor((x - r.left) / r.width * n)));
+  return +g.children[k].dataset.i;
+};
+chart.addEventListener('pointerdown', e => {
+  if (st.v !== 'a' || e.button > 0 || e.target.closest('.band')) return;
+  const i = colAt(e.clientX); if (i == null) return;
+  scrub = {id: e.pointerId, was: st.sel, start: i, moved: false};
+  try { chart.setPointerCapture(e.pointerId); } catch (_) {}
+  if (st.sel !== i) { st.sel = i; drawTip(); }
+});
+chart.addEventListener('pointermove', e => {
+  if (!scrub || e.pointerId !== scrub.id) return;
+  const i = colAt(e.clientX);
+  if (i !== scrub.start) scrub.moved = true;
+  if (i !== st.sel) { st.sel = i; drawTip(); }
+});
+const endScrub = e => {
+  if (!scrub || e.pointerId !== scrub.id) return;
+  // A plain tap on the month that was already open closes the tooltip
+  if (e.type === 'pointerup' && !scrub.moved && scrub.was === scrub.start) { st.sel = null; drawTip(); }
+  scrub = null;
+};
+chart.addEventListener('pointerup', endScrub);
+chart.addEventListener('pointercancel', endScrub);
+chart.addEventListener('click', e => {
+  const pill = e.target.closest('.band .trunc');
+  if (pill) showBandTip(pill);
+});
+chart.addEventListener('keydown', e => {
+  const pill = e.target.closest('.band .trunc');
+  if (pill && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showBandTip(pill); }
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('.band .trunc')) hideBandTip();
+});
+document.addEventListener('click', e => {
+  if (st.sel != null && !chart.contains(e.target)) { st.sel = null; drawTip(); }
+});
+
+$('uEur').onclick = () => { st.unit = 'eur'; render(); };
+$('uKwh').onclick = () => { st.unit = 'kwh'; render(); };
+
+// Estimated Balance: deposits minus consumption over open months with data
+function setBalance(){
+  const done = data.filter(r => !r.billed && r.c != null);
+  const depSum = done.reduce((s,r) => s + r.d, 0);
+  const conSum = done.reduce((s,r) => s + r.c, 0);
+  const feeSum = done.length * BASE_FEE;
+  const balance = depSum - conSum - feeSum;
+  $('bal').innerHTML = `${balance} <span>€</span>`;
+  const first = done[0], last = done[done.length - 1];
+  const lastDay = new Date(last.y, last.m + 1, 0).getDate();
+  $('sheetP').textContent =
+    `So viel würdest du zurückbekommen, wenn wir heute abrechnen würden. Dafür vergleichen wir deine gezahlten Abschläge mit den Kosten für deinen Verbrauch und der monatlichen Grundgebühr seit deiner letzten Rechnung, vom 01.${String(first.m + 1).padStart(2,'0')}.${first.y} bis ${lastDay}.${String(last.m + 1).padStart(2,'0')}.${last.y}. Das sind deine offenen Monate.`;
+  $('calc').innerHTML =
+    `<div><span>Gezahlte Abschläge (${done.length} Monate)</span><span>${depSum} €</span></div>
+     <div><span>Verbrauch</span><span>− ${conSum} €</span></div>
+     <div><span>Grundgebühr (${done.length} × ${BASE_FEE} €)</span><span>− ${feeSum} €</span></div>
+     <div class="t"><span>Geschätztes Guthaben</span><span>${balance} €</span></div>`;
+}
+const sheet = on => { $('scrim').classList.toggle('on', on); $('sheet').classList.toggle('on', on); if (on) $('sheetOk').focus({preventScroll: true}); };
+$('infoBtn').onclick = () => sheet(true);
+$('sheetOk').onclick = () => sheet(false);
+$('scrim').onclick = () => sheet(false);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') sheet(false); });
+
+// Toast for taps on parts of the screen that are not part of the test
+let toastT;
+const toast = msg => {
+  const t = $('toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200);
+};
+const offMsg = 'Diese Funktion ist nicht Teil des Tests.';
+document.querySelector('.phone').addEventListener('click', e => { if (e.target.closest('[data-off]')) toast(offMsg); });
+document.querySelector('.addr').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toast(offMsg); } });
+
+// Version routing: #a / #b
+const route = () => {
+  const h = location.hash.replace('#','');
+  // #a / #b: participant view. #a-fac / #b-fac or no hash: facilitator view with the panel.
+  st.v = h.startsWith('b') ? 'b' : 'a';
+  document.body.classList.toggle('facMode', h === '' || h.endsWith('-fac'));
+  data = DATA[st.v];
+  st.sel = null; st.page = Math.ceil(data.length / 6) - 1;
+  setBalance();
+  render();
+};
+$('goA').onclick = () => { location.hash = 'a-fac'; };
+$('goB').onclick = () => { location.hash = 'b-fac'; };
+$('reset').onclick = () => { st.unit = 'eur'; sheet(false); $('screen').scrollTop = 0; route(); };
+window.addEventListener('hashchange', route);
+const ro = new ResizeObserver(() => { markTrunc(); if (st.v === 'b') { const tr = $('track'); if (tr) tr.scrollLeft = tr.clientWidth * st.page; } drawTip(); });
+ro.observe(chart);
+route();
+}
+</script>
+</body>
+</html>
